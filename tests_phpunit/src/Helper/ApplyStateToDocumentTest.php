@@ -34,7 +34,6 @@ class ApplyStateToDocumentTest extends TestCase {
         [
           'id' => 'foo',
           'completed' => '2025-01-01T06:55:53-08:00',
-          'redo' => '2025-01-02T06:55:53-08:00',
         ],
       ],
       '',
@@ -47,7 +46,6 @@ class ApplyStateToDocumentTest extends TestCase {
         [
           'id' => 'foo',
           'completed' => '2025-01-01T06:55:53-08:00',
-          'redo' => '2025-01-02T06:55:53-08:00',
         ],
       ],
       self::CONTENT,
@@ -61,21 +59,7 @@ class ApplyStateToDocumentTest extends TestCase {
       self::CONTENT,
     ];
 
-    // The task is completed and has no redo: it stays hidden for good, even
-    // far in the future — this is not just a coincidence of "now".
-    $tests[] = [
-      date_create('2099-01-23T15:23:37Z'),
-      [
-        [
-          'id' => 'foo',
-          'completed' => '2025-01-01T06:55:53-08:00',
-          'redo' => '',
-        ],
-      ],
-      '',
-    ];
-
-    // The task is completed and recurring; its stored redo has just passed,
+    // The task is completed and recurring; its period has just passed,
     // so it reappears.
     $tests[] = [
       date_create('2025-01-02T06:55:54-08:00'),
@@ -83,7 +67,6 @@ class ApplyStateToDocumentTest extends TestCase {
         [
           'id' => 'foo',
           'completed' => '2025-01-01T06:55:53-08:00',
-          'redo' => '2025-01-02T06:55:53-08:00',
         ],
       ],
       self::CONTENT,
@@ -103,6 +86,60 @@ class ApplyStateToDocumentTest extends TestCase {
     $this->assertSame($expected, $result->getContent());
   }
 
+  public static function dataForDocumentPeriodDecidesProvider(): array {
+    return [
+      'shorter period: reappears once it has passed' => [
+        '2025-01-01T06:57:00-08:00',
+        "## Foo {#foo redo=PT1M}\n\nfoobar\n",
+        TRUE,
+      ],
+      'longer period: stays hidden until it has passed' => [
+        '2025-02-01T06:55:53-08:00',
+        "## Foo {#foo redo=P6M}\n\nfoobar\n",
+        FALSE,
+      ],
+      'no redo: hidden for good' => [
+        '2099-01-23T15:23:37Z',
+        "## Foo {#foo}\n\nfoobar\n",
+        FALSE,
+      ],
+      'exactly at the end of the period: reappears' => [
+        '2025-01-02T06:55:53-08:00',
+        "## Foo {#foo redo=P1D}\n\nfoobar\n",
+        TRUE,
+      ],
+    ];
+  }
+
+  /**
+   * The same completion is hidden or shown by the document's redo period.
+   *
+   * @dataProvider dataForDocumentPeriodDecidesProvider
+   */
+  public function testDocumentPeriodDecides(string $now, string $content, bool $is_shown) {
+    $state = $this->createStateFromArray([
+      [
+        'id' => 'foo',
+        'completed' => '2025-01-01T06:55:53-08:00',
+      ],
+    ]);
+    $document = (new Document())->setContent($content);
+    $result = (new ApplyStateToDocument(date_create($now)))($state, $document);
+    $this->assertSame($is_shown ? $content : '', $result->getContent());
+  }
+
+  public function testOnlyHiddenTasksAreRemovedFromDocumentWithSeveral() {
+    $state = $this->createStateFromArray([
+      ['id' => 'a', 'completed' => '2025-01-01T00:00:00Z'],
+      ['id' => 'c', 'completed' => '2025-01-01T00:00:00Z'],
+      ['id' => 'd', 'completed' => ''],
+      ['id' => 'absent', 'completed' => '2025-01-01T00:00:00Z'],
+    ]);
+    $document = (new Document())->setContent("## A {#a}\n\na\n\n## B {#b}\n\nb\n\n## C {#c redo=P1Y}\n\nc\n\n## D {#d}\n\nd\n");
+    $result = (new ApplyStateToDocument(date_create('2025-01-02T00:00:00Z')))($state, $document);
+    $this->assertSame("## B {#b}\n\nb\n\n## D {#d}\n\nd\n", $result->getContent());
+  }
+
   /**
    * @param array $state_array
    *
@@ -114,7 +151,6 @@ class ApplyStateToDocumentTest extends TestCase {
       $item = new TaskState();
       $item->setId($data['id']);
       $item->setCompleted($data['completed']);
-      $item->setRedo($data['redo']);
       $state[] = $item;
     }
 

@@ -50,7 +50,7 @@ Instead of `x` you can use boolean attributes (`done`, `complete`) like this:
 | Completed            | `done`, `complete`, `x`  |                                                   | `done`                 |
 | Incompleted          |                          | Tasks are assumed incomplete.                    |                        |
 
-A completed task with no `redo` is hidden for good. A completed task with a `redo` period is hidden until that period has passed since completion.
+A completed task with no `redo` is hidden for good. A completed task with a `redo` period is hidden until that period has passed since completion. The period is read from the document each time you import it, so changing `redo` also affects tasks you have already completed.
 
 ## Converting Older Documents
 

@@ -13,7 +13,6 @@ use AKlump\Directio\Model\TaskState;
 use AKlump\Directio\TextProcessor\ScanForCompletedTasks;
 use AKlump\Directio\TextProcessor\ValidateTaskSyntax;
 use AKlump\LocalTimezone\LocalTimezone;
-use DateInterval;
 use DateTimeInterface;
 use Exception;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -111,15 +110,6 @@ class UpdateCommand extends Command {
           ->setEnv(exec('echo "$(hostname)"'))
           ->setCompleted($now->format(DateTimeInterface::ATOM))
           ->setUser(exec('whoami'));
-
-        $expires = SpecialAttributes::extractExpires($task_data);
-        if ($expires) {
-          $duration = new DateInterval($expires);
-          if ($duration) {
-            $expiry = (clone $now)->add($duration);
-          }
-          $task->setRedo($expiry->format(DateTimeInterface::ATOM));
-        }
         $write_state->writeOne($state_path, $task);
       }
       (new WriteDocument())($document_path, $document);

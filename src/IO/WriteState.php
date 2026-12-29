@@ -26,11 +26,10 @@ class WriteState {
 
   public function writeOne(string $path, TaskStateInterface $state): void {
     $pdo = $this->getPdo($path);
-    $sql = "INSERT INTO task_state (id, completed, redo, env, user)
-            VALUES (:id, :completed, :redo, :env, :user)
+    $sql = "INSERT INTO task_state (id, completed, env, user)
+            VALUES (:id, :completed, :env, :user)
             ON CONFLICT(id) DO UPDATE SET
               completed = excluded.completed,
-              redo = excluded.redo,
               env = excluded.env,
               user = excluded.user";
     $stmt = $pdo->prepare($sql);
@@ -38,7 +37,6 @@ class WriteState {
       $stmt->execute([
         'id' => $state->getId(),
         'completed' => $state->getCompleted(),
-        'redo' => $state->getRedo(),
         'env' => $state->getEnv(),
         'user' => $state->getUser(),
       ]);
@@ -65,16 +63,7 @@ class WriteState {
 
   private function getPdo(string $path): PDO {
     if (!isset($this->pdos[$path])) {
-      $pdo = new PDO('sqlite:' . $path);
-      $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-      $pdo->exec("CREATE TABLE IF NOT EXISTS task_state (
-      id TEXT PRIMARY KEY,
-      completed TEXT NOT NULL DEFAULT '',
-      redo TEXT NOT NULL DEFAULT '',
-      env TEXT NOT NULL DEFAULT '',
-      user TEXT NOT NULL DEFAULT ''
-    )");
-      $this->pdos[$path] = $pdo;
+      $this->pdos[$path] = (new OpenStateDatabase())($path);
     }
 
     return $this->pdos[$path];

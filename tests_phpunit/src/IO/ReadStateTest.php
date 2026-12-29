@@ -10,6 +10,7 @@ use RuntimeException;
 
 /**
  * @covers \AKlump\Directio\IO\ReadState
+ * @uses \AKlump\Directio\IO\OpenStateDatabase
  * @uses \AKlump\Directio\IO\WriteState
  * @uses \AKlump\Directio\Model\TaskState
  */
@@ -59,7 +60,7 @@ class ReadStateTest extends TestCase {
     $sqlite_path = $this->getTestFilePath('migrate.sqlite', true);
     unlink($sqlite_path); // Ensure it doesn't exist
 
-    $data = '[{"id":"foo","completed":"2023-01-01T00:00:00+00:00","redo":"","env":"","user":""}]';
+    $data = '[{"id":"foo","completed":"2023-01-01T00:00:00+00:00","redo":"2023-01-02T00:00:00+00:00","env":"","user":""}]';
     file_put_contents($json_path, $data);
 
     $state = (new ReadState())($sqlite_path);
@@ -67,6 +68,10 @@ class ReadStateTest extends TestCase {
     $this->assertSame('foo', $state[0]->getId());
     $this->assertFileExists($sqlite_path);
     $this->assertFileExists($json_path . '.bak');
+    $this->assertSame('2023-01-01T00:00:00+00:00', $state[0]->getCompleted());
+    $columns = (new \PDO('sqlite:' . $sqlite_path))->query('PRAGMA table_info(task_state)')
+      ->fetchAll(\PDO::FETCH_COLUMN, 1);
+    $this->assertSame(['id', 'completed', 'env', 'user'], $columns);
   }
 
   public function testNoFileThrows() {

@@ -23,6 +23,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * @uses \AKlump\Directio\IO\GetShortPath
  * @uses \AKlump\Directio\IO\ReadDocument
  * @uses \AKlump\Directio\IO\ReadState
+ * @uses \AKlump\Directio\IO\OpenStateDatabase
  * @uses \AKlump\Directio\IO\WriteDocument
  * @uses \AKlump\Directio\Model\Document
  * @uses \AKlump\Directio\Model\Heading

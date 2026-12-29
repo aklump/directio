@@ -9,8 +9,6 @@ class TaskState implements TaskStateInterface {
 
   protected string $completed = '';
 
-  protected string $redo = '';
-
   protected string $env = '';
 
   protected string $user = '';
@@ -23,12 +21,6 @@ class TaskState implements TaskStateInterface {
 
   public function setCompleted(string $completed): self {
     $this->completed = $completed;
-
-    return $this;
-  }
-
-  public function setRedo(string $redo): self {
-    $this->redo = $redo;
 
     return $this;
   }
@@ -51,10 +43,6 @@ class TaskState implements TaskStateInterface {
 
   public function getCompleted(): string {
     return $this->completed;
-  }
-
-  public function getRedo(): string {
-    return $this->redo;
   }
 
   public function getEnv(): string {

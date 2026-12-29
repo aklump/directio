@@ -24,6 +24,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * @uses   \AKlump\Directio\IO\ReadDocument
  * @uses   \AKlump\Directio\IO\WriteDocument
  * @uses   \AKlump\Directio\IO\WriteState
+ * @uses \AKlump\Directio\IO\OpenStateDatabase
  * @uses   \AKlump\Directio\Model\Document
  * @uses   \AKlump\Directio\Model\Task
  * @uses   \AKlump\Directio\Model\TaskState

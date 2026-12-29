@@ -16,21 +16,10 @@ class TaskStateTest extends TestCase {
     $this->assertEmpty($task->getCompleted());
   }
 
-  public function testRedoGetBeforeSet() {
-    $task = new TaskState();
-    $this->assertEmpty($task->getRedo());
-  }
-
   public function testCompleted() {
     $task = new TaskState();
     $this->assertSame('2024-10-31', $task->setCompleted('2024-10-31')
       ->getCompleted());
-  }
-
-  public function testRedo() {
-    $task = new TaskState();
-    $this->assertSame('2024-11-15', $task->setRedo('2024-11-15')
-      ->getRedo());
   }
 
   public function testId() {

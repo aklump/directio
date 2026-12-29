@@ -10,6 +10,7 @@ use RuntimeException;
 
 /**
  * @covers \AKlump\Directio\IO\WriteState
+ * @uses \AKlump\Directio\IO\OpenStateDatabase
  * @uses \AKlump\Directio\IO\ReadState
  * @uses \AKlump\Directio\Model\TaskState
  */

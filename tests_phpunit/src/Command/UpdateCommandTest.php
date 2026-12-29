@@ -19,6 +19,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * @uses \AKlump\Directio\IO\ReadDocument
  * @uses \AKlump\Directio\IO\WriteDocument
  * @uses \AKlump\Directio\IO\WriteState
+ * @uses \AKlump\Directio\IO\OpenStateDatabase
  * @uses \AKlump\Directio\Config\Names
  * @uses \AKlump\Directio\Config\SpecialAttributes
  * @uses \AKlump\Directio\Model\Document
@@ -117,7 +118,7 @@ class UpdateCommandTest extends TestCase {
     $this->assertEquals(1, $commandTester->getStatusCode());
   }
 
-  public function testUpdateCommandWithExpiresAttribute() {
+  public function testUpdateCommandSavesOnlyTheCompletionOfARecurringTask() {
     (new InitializeDirectory())($this->projectRoot);
     $importedDir = $this->projectRoot . '/.directio/imported';
     mkdir($importedDir);
@@ -139,12 +140,8 @@ class UpdateCommandTest extends TestCase {
     $stateFile = $this->projectRoot . '/.directio/state.sqlite';
     $db = new \PDO('sqlite:' . $stateFile);
     $stmt = $db->query("SELECT * FROM task_state WHERE id = 'task_exp'");
-    $row = $stmt->fetch();
-    $this->assertNotEmpty($row);
-    $this->assertNotEmpty($row['redo']);
-
-    $redoDate = new \DateTime($row['redo']);
-    $now = new \DateTime();
-    $this->assertGreaterThan($now, $redoDate);
+    $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+    $this->assertNotEmpty($row['completed']);
+    $this->assertArrayNotHasKey('redo', $row);
   }
 }

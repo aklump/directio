@@ -26,7 +26,7 @@ class ReadState {
     if (!file_exists($path)) {
       throw new RuntimeException(sprintf('Missing file: %s; try directio init.', $path));
     }
-    $pdo = $this->getPdo($path);
+    $pdo = (new OpenStateDatabase())($path);
     $stmt = $pdo->query('SELECT * FROM task_state');
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -34,7 +34,6 @@ class ReadState {
       return (new TaskState())
         ->setId($row['id'])
         ->setCompleted($row['completed'])
-        ->setRedo($row['redo'])
         ->setEnv($row['env'])
         ->setUser($row['user']);
     }, $rows);
@@ -45,7 +44,7 @@ class ReadState {
     if (!file_exists($path)) {
       return NULL;
     }
-    $pdo = $this->getPdo($path);
+    $pdo = (new OpenStateDatabase())($path);
     $stmt = $pdo->prepare('SELECT * FROM task_state WHERE id = :id');
     $stmt->execute(['id' => $id]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -56,7 +55,6 @@ class ReadState {
     return (new TaskState())
       ->setId($row['id'])
       ->setCompleted($row['completed'])
-      ->setRedo($row['redo'])
       ->setEnv($row['env'])
       ->setUser($row['user']);
   }
@@ -66,25 +64,11 @@ class ReadState {
     if (!file_exists($path)) {
       return FALSE;
     }
-    $pdo = $this->getPdo($path);
+    $pdo = (new OpenStateDatabase())($path);
     $stmt = $pdo->prepare('SELECT 1 FROM task_state WHERE id = :id');
     $stmt->execute(['id' => $id]);
 
     return (bool) $stmt->fetchColumn();
-  }
-
-  private function getPdo(string $path): PDO {
-    $pdo = new PDO('sqlite:' . $path);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->exec("CREATE TABLE IF NOT EXISTS task_state (
-      id TEXT PRIMARY KEY,
-      completed TEXT NOT NULL DEFAULT '',
-      redo TEXT NOT NULL DEFAULT '',
-      env TEXT NOT NULL DEFAULT '',
-      user TEXT NOT NULL DEFAULT ''
-    )");
-
-    return $pdo;
   }
 
   private function migrateIfNecessary(string $path): void {
@@ -106,15 +90,14 @@ class ReadState {
     $serializer = new Serializer($normalizers, $encoders);
     $states = $serializer->deserialize($data, TaskState::class . '[]', 'json');
 
-    $pdo = $this->getPdo($path);
+    $pdo = (new OpenStateDatabase())($path);
     $pdo->beginTransaction();
     try {
-      $stmt = $pdo->prepare("INSERT INTO task_state (id, completed, redo, env, user) VALUES (:id, :completed, :redo, :env, :user)");
+      $stmt = $pdo->prepare("INSERT INTO task_state (id, completed, env, user) VALUES (:id, :completed, :env, :user)");
       foreach ($states as $state) {
         $stmt->execute([
           'id' => $state->getId(),
           'completed' => $state->getCompleted(),
-          'redo' => $state->getRedo(),
           'env' => $state->getEnv(),
           'user' => $state->getUser(),
         ]);

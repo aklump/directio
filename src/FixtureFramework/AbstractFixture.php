@@ -165,14 +165,6 @@ abstract class AbstractFixture extends BaseFixture {
         ->setCompleted($now->format(\DateTimeInterface::ATOM))
         ->setUser(exec('whoami'));
 
-      $expires = SpecialAttributes::extractExpires($mapping['attributes']);
-      if ($expires) {
-        $duration = new \DateInterval($expires);
-        if ($duration) {
-          $expiry = (clone $now)->add($duration);
-          $task->setRedo($expiry->format(\DateTimeInterface::ATOM));
-        }
-      }
       $write_state->writeOne($state_path, $task);
     }
   }

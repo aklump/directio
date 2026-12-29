@@ -17,6 +17,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * @uses \AKlump\Directio\IO\ReadDocument
  * @uses \AKlump\Directio\IO\WriteDocument
  * @uses \AKlump\Directio\IO\WriteState
+ * @uses \AKlump\Directio\IO\OpenStateDatabase
  * @uses \AKlump\Directio\Model\TaskState
  * @uses \AKlump\Directio\Config\SpecialAttributes
  * @uses \AKlump\Directio\Model\Task
