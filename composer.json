@@ -21,7 +21,8 @@
     "aklump/local-timezone": "^0.0.1",
     "aklump/fixture-framework": "^0.0",
     "symfony/yaml": "^6.4",
-    "symfony/stopwatch": "^6.4"
+    "symfony/stopwatch": "^6.4",
+    "sebastian/diff": "^4.0 || ^5.0 || ^6.0"
   },
   "license": "BSD-3-Clause",
   "bin": [

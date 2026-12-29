@@ -24,8 +24,11 @@ use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
+use SebastianBergmann\Diff\Differ;
+use SebastianBergmann\Diff\Output\UnifiedDiffOutputBuilder;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -412,6 +415,7 @@ class ImportCommand extends Command {
 
         return self::IMPORT_STATUS_IDENTICAL;
       }
+      $this->showDiff(file_get_contents($target_path), file_get_contents($path));
       if (!$this->io()
         ->confirm(sprintf('Options file "%s" already exists. Overwrite? ', basename($target_path)), FALSE)) {
         return self::IMPORT_STATUS_FAILURE;
@@ -428,6 +432,20 @@ class ImportCommand extends Command {
     $this->io()->success(sprintf('Options imported to %s', $shortpath));
 
     return self::IMPORT_STATUS_SUCCESS;
+  }
+
+  private function showDiff(string $existing, string $incoming): void {
+    $differ = new Differ(new UnifiedDiffOutputBuilder("--- existing\n+++ incoming\n"));
+    $diff = rtrim($differ->diff($existing, $incoming), "\n");
+    foreach (explode("\n", $diff) as $line) {
+      $text = OutputFormatter::escape($line);
+      $color = [
+        '-' => 'red',
+        '+' => 'green',
+        '@' => 'cyan',
+      ][$line[0] ?? ''] ?? NULL;
+      $this->io()->writeln($color ? sprintf('<fg=%s>%s</>', $color, $text) : $text);
+    }
   }
 
 }

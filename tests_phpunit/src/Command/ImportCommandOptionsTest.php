@@ -94,6 +94,24 @@ EOD
     $this->assertEquals('hello: world', file_get_contents($this->projectRoot . '/.directio/' . $optionsFilename));
   }
 
+  public function testChangedOptionsFileShowsEscapedDiffBeforeConfirmation() {
+    $optionsFilename = AbstractFixture::YAML_OPTIONS_FILENAME;
+    $optionsPath = $this->getTestFilePath($optionsFilename);
+    $targetPath = $this->projectRoot . '/.directio/' . $optionsFilename;
+    file_put_contents($optionsPath, "foo: <new>\nkeep: value\n");
+    file_put_contents($targetPath, "foo: <old>\nkeep: value\n");
+
+    $commandTester = $this->executeCommand(['source document' => $optionsPath], ['n']);
+    $display = $commandTester->getDisplay();
+
+    $this->assertStringContainsString('--- existing', $display);
+    $this->assertStringContainsString('+++ incoming', $display);
+    $this->assertStringContainsString('-foo: <old>', $display);
+    $this->assertStringContainsString('+foo: <new>', $display);
+    $this->assertStringContainsString('Overwrite?', $display);
+    $this->assertSame("foo: <old>\nkeep: value\n", file_get_contents($targetPath));
+  }
+
   private function executeCommand(array $arguments, array $inputs = []): CommandTester {
     $application = new Application();
     $application->add(new ImportCommand());
