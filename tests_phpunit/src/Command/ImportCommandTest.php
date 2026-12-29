@@ -85,7 +85,11 @@ EOD;
     // Second import, answer No
     file_put_contents($fixturePath, $content . "\n// Changed");
     $commandTester = $this->executeCommand(['source document' => $fixturePath], ['no']);
-    $this->assertStringContainsString('Fixture "SourceFixture.php" already exists. Overwrite?', $commandTester->getDisplay());
+    $display = $commandTester->getDisplay();
+    $this->assertStringContainsString('--- existing', $display);
+    $this->assertStringContainsString('+++ incoming', $display);
+    $this->assertStringContainsString('+// Changed', $display);
+    $this->assertLessThan(strpos($display, 'Fixture "SourceFixture.php" already exists. Overwrite?'), strpos($display, '+// Changed'));
     // In this case it returns Command::FAILURE because importFixture returns FALSE
     $this->assertEquals(1, $commandTester->getStatusCode());
 
@@ -135,6 +139,78 @@ EOD;
 
     $this->assertStringContainsString('File imported to ./.directio/imported/', $commandTester->getDisplay());
     $this->assertFileDoesNotExist($this->projectRoot . '/.directio/src/Fixture/WrongNamespaceFixture.php');
+  }
+
+  /**
+   * Provides PHP files a fixture may depend on, which are not fixtures.
+   *
+   * @return array[]
+   *   Each case: the declaration that follows the namespace.
+   */
+  public function dataForFixtureHelperProvider(): array {
+    return [
+      'class' => ['class Helper {}'],
+      'final class' => ['final class Helper {}'],
+      'abstract class' => ['abstract class Helper {}'],
+      'interface' => ['interface Helper {}'],
+      'trait' => ['trait Helper {}'],
+      'enum' => ['enum Helper {}'],
+    ];
+  }
+
+  /**
+   * Helpers in the fixture namespace are imported along with the fixtures.
+   *
+   * @param string $declaration
+   *   The declaration that follows the namespace.
+   *
+   * @dataProvider dataForFixtureHelperProvider
+   */
+  public function testImportDirectoryImportsFixtureHelpers(string $declaration): void {
+    $source_dir = $this->getTestFilePath('helper_dir/', TRUE);
+    file_put_contents($source_dir . '/Helper.php', "<?php\n\ndeclare(strict_types=1);\n\nnamespace AKlump\\Directio\\Fixture;\n\n$declaration\n");
+    chdir($this->projectRoot);
+
+    $command_tester = $this->executeCommand(['source document' => $source_dir]);
+
+    $this->assertFileExists($this->projectRoot . '/.directio/src/Fixture/Helper.php');
+    $this->assertStringContainsString('Imported 1 of 1 items found', $command_tester->getDisplay());
+  }
+
+  /**
+   * PHP that declares nothing is left alone, even in the fixture namespace.
+   */
+  public function testImportDirectoryIgnoresPhpThatDeclaresNothing(): void {
+    $source_dir = $this->getTestFilePath('other_dir/', TRUE);
+    file_put_contents($source_dir . '/Script.php', "<?php\nnamespace AKlump\\Directio\\Fixture;\necho 'a class of its own';\n");
+    file_put_contents($source_dir . '/Similar.php', "<?php\nnamespace AKlump\\Directio\\FixtureOther;\nclass Similar {}\n");
+    chdir($this->projectRoot);
+
+    $this->executeCommand(['source document' => $source_dir]);
+
+    $this->assertFileDoesNotExist($this->projectRoot . '/.directio/src/Fixture/Script.php');
+    $this->assertFileDoesNotExist($this->projectRoot . '/.directio/src/Fixture/Similar.php');
+  }
+
+  /**
+   * The namespace decides the subfolder, so that the class can be autoloaded.
+   */
+  public function testImportPutsSubNamespaceInMatchingSubfolder(): void {
+    $source_dir = $this->getTestFilePath('nested_dir/', TRUE);
+    $helper_path = $source_dir . '/Advisor.php';
+    $content = "<?php\nnamespace AKlump\\Directio\\Fixture\\Helper\\Deep;\nclass Advisor {}\n";
+    file_put_contents($helper_path, $content);
+    chdir($this->projectRoot);
+    $target_path = $this->projectRoot . '/.directio/src/Fixture/Helper/Deep/Advisor.php';
+
+    $this->executeCommand(['source document' => $source_dir]);
+    $this->assertFileExists($target_path);
+    $this->assertFileDoesNotExist($this->projectRoot . '/.directio/src/Fixture/Advisor.php');
+
+    file_put_contents($helper_path, $content . "// Changed\n");
+    $command_tester = $this->executeCommand(['source document' => $helper_path], ['yes']);
+    $this->assertStringContainsString('Fixture "Helper/Deep/Advisor.php" already exists. Overwrite?', $command_tester->getDisplay());
+    $this->assertStringContainsString('// Changed', file_get_contents($target_path));
   }
 
   public function testImportSingleDocumentWithMarkupSucceeds() {

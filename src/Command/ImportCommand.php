@@ -151,6 +151,18 @@ class ImportCommand extends Command {
     return Command::SUCCESS;
   }
 
+  /**
+   * Determines if a file belongs in the project's fixture directory.
+   *
+   * This includes helper classes, interfaces, traits and enums, because the
+   * fixtures that use them would otherwise fail when they run.
+   *
+   * @param string $path
+   *   The path to the file.
+   *
+   * @return bool
+   *   True if the file declares something in the fixture namespace.
+   */
   private function isFixtureFile(string $path): bool {
     if (!is_file($path) || pathinfo($path, PATHINFO_EXTENSION) !== 'php') {
       return FALSE;
@@ -158,23 +170,29 @@ class ImportCommand extends Command {
     // We use a regex to avoid loading the class, which might fail if dependencies are missing.
     $content = file_get_contents($path);
 
-    // First failure would be mismatching namespace
-    if (!preg_match('/namespace\s+AKlump\\\\Directio\\\\Fixture\b/', $content)) {
+    if (NULL === $this->getFixtureSubdirectory($content)) {
       return FALSE;
     }
 
-    // A solid indicator of a fixture file is the presence of a fixture attribute.
-    $has_attribute = preg_match('/#\[\\\\?AKlump\\\\FixtureFramework\\\\Fixture\s*\(|#\[Fixture\s*\(/', $content) === 1;
-    if ($has_attribute) {
-      return TRUE;
+    return preg_match('/^\s*(?:#\[.*\]\s*)?(?:(?:abstract|final|readonly)\s+)*(?:class|interface|trait|enum)\s+\w+/m', $content) === 1;
+  }
+
+  /**
+   * Gets the subdirectory of src/Fixture that a PHP file's namespace calls for.
+   *
+   * @param string $content
+   *   The PHP code.
+   *
+   * @return string|null
+   *   The relative directory, e.g. "Helper"; empty for the fixture namespace
+   *   itself; null if the code is not in the fixture namespace.
+   */
+  private function getFixtureSubdirectory(string $content): ?string {
+    if (!preg_match('/^\s*(?:<\?php\s+)?namespace\s+AKlump\\\\Directio\\\\Fixture((?:\\\\\w+)*)\s*[;{]/m', $content, $matches)) {
+      return NULL;
     }
 
-    // But we may have an abstract fixture class without an attribute
-    if (preg_match('/abstract\s+class/i', $content) && preg_match('/use\s+\\\\?AKlump\\\\Directio\\\\FixtureFramework\\\\AbstractFixture/i', $content)) {
-      return TRUE;
-    }
-
-    return FALSE;
+    return str_replace('\\', DIRECTORY_SEPARATOR, ltrim($matches[1], '\\'));
   }
 
   /**
@@ -286,11 +304,13 @@ class ImportCommand extends Command {
   }
 
   private function importFixture(string $path): int {
-    $target_dir = $this->directioDirectory . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Fixture';
+    $subdirectory = $this->getFixtureSubdirectory(file_get_contents($path)) ?? '';
+    $relative_path = ltrim($subdirectory . DIRECTORY_SEPARATOR . basename($path), DIRECTORY_SEPARATOR);
+    $target_path = $this->directioDirectory . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Fixture' . DIRECTORY_SEPARATOR . $relative_path;
+    $target_dir = dirname($target_path);
     if (!file_exists($target_dir)) {
       mkdir($target_dir, 0755, TRUE);
     }
-    $target_path = $target_dir . DIRECTORY_SEPARATOR . basename($path);
 
     $shortpath = (new GetShortPath())($target_path);
     if (file_exists($target_path)) {
@@ -300,9 +320,10 @@ class ImportCommand extends Command {
 
         return self::IMPORT_STATUS_IDENTICAL;
       }
+      $this->showDiff(file_get_contents($target_path), file_get_contents($path));
       if (!$this->io()
-        ->confirm(sprintf('Fixture "%s" already exists. Overwrite? ', basename($target_path)), FALSE)) {
-        $message = sprintf("Failed to import \"%s\" because it already exists.", basename($target_path));
+        ->confirm(sprintf('Fixture "%s" already exists. Overwrite? ', $relative_path), FALSE)) {
+        $message = sprintf("Failed to import \"%s\" because it already exists.", $relative_path);
         $this->io()->error($message);
 
         return self::IMPORT_STATUS_FAILURE;
