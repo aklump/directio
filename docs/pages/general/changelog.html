@@ -4,9 +4,9 @@
   <!-- Required meta tags -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=0.1.0">
-      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=0.1.0">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=0.1.0">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=0.2.0">
+      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=0.2.0">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=0.2.0">
         <title>Changelog | Directio</title>
   </head>
 <body class="my-5">
@@ -45,6 +45,11 @@
       <p>All notable changes to this project will be documented in this file.</p>
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+<h2>[Unreleased]</h2>
+<h3>Fixed</h3>
+<ul>
+<li><code>directio import</code> now also imports the helper classes, interfaces, traits and enums in the <code>AKlump\Directio\Fixture</code> namespace. A sub-namespace gets the matching subfolder, e.g. <code>Fixture\Helper</code> goes in <em>src/Fixture/Helper</em>. They used to be skipped without notice, so a fixture that needed one crashed when it ran.</li>
+</ul>
 <h2>[0.2.0] - 2026-10-29</h2>
 <h3>Added</h3>
 <ul>
@@ -102,9 +107,9 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   <footer class="footer d-flex justify-content-center">
     <div class="flex-column justify-content-center">
               Version:
-        <strong>0.1.0</strong>
+        <strong>0.2.0</strong>
         &bull;
-                    Last Update: <strong>10/29/2026</strong>
+                    Last Update: <strong>12/29/2026</strong>
           </div>
   </footer>
 
@@ -293,9 +298,9 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   </div>
 </div>
 
-  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=0.1.0"></script>
-  <script src="../../dist/lunr.js?ver=0.1.0"></script>
-  <script src="../../dist/knowledge.min.js?ver=0.1.0"></script>
+  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=0.2.0"></script>
+  <script src="../../dist/lunr.js?ver=0.2.0"></script>
+  <script src="../../dist/knowledge.min.js?ver=0.2.0"></script>
 
 </body>
 </html>
