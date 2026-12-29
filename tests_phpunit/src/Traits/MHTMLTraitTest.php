@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \AKlump\Directio\Traits\MHTMLTrait
+ * @uses \AKlump\Directio\Helper\IsSameOrigin
  */
 class MHTMLTraitTest extends TestCase {
 
@@ -54,6 +55,10 @@ class MHTMLTraitTest extends TestCase {
 <html>
 <head>
     <link rel="stylesheet" href="style.css">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="canonical" href="/canonical">
+    <link rel="shortlink" href="/node/1">
+    <link href="/no-rel">
     <script src="/js/app.js"></script>
 </head>
 <body>
@@ -71,12 +76,35 @@ EOD;
     $urls = $class->extractAssetUrlsFromHtml($html, $base);
 
     $this->assertContains('https://example.com/style.css', $urls);
-    $this->assertContains('https://example.com/js/app.js', $urls);
+    $this->assertContains('https://example.com/favicon.ico', $urls);
+    $this->assertNotContains('https://example.com/js/app.js', $urls);
+    $this->assertNotContains('https://example.com/canonical', $urls);
+    $this->assertNotContains('https://example.com/node/1', $urls);
+    $this->assertNotContains('https://example.com/no-rel', $urls);
     $this->assertContains('https://example.com/img/logo.png', $urls);
     $this->assertContains('https://example.com/img/poster.jpg', $urls);
     $this->assertContains('https://example.com/video.mp4', $urls);
     $this->assertContains('https://example.com/bg.jpg', $urls);
     $this->assertContains('https://example.com/bg2.jpg', $urls);
+  }
+
+  public function testRemoveScriptsForMhtml() {
+    $class = new class {
+      use MHTMLTrait {
+        removeScriptsForMhtml as public;
+      }
+    };
+
+    $html = '<html><head><script src="/a.js"></script></head><body><p>Año &lt;script&gt;</p><script>var a = "<b>";</script><script type="application/json">{"a":1}</script><p>End</p></body></html>';
+    $result = $class->removeScriptsForMhtml($html);
+
+    $this->assertStringNotContainsString('<script', $result);
+    $this->assertStringNotContainsString('var a', $result);
+    $this->assertStringNotContainsString('{"a":1}', $result);
+    $this->assertStringContainsString('&lt;script&gt;', $result);
+    $this->assertStringContainsString('<p>End</p>', $result);
+    $this->assertStringContainsString('Año', html_entity_decode($result));
+    $this->assertSame('', $class->removeScriptsForMhtml(''));
   }
 
   public function testBuildMhtmlArchive() {

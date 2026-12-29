@@ -5,6 +5,7 @@ namespace AKlump\Directio\Tests\Fixture;
 use AKlump\Directio\Fixture\AbstractDrupalReports;
 use AKlump\FixtureFramework\Exception\FixtureException;
 use AKlump\FixtureFramework\Runtime\RunContext;
+use AKlump\FixtureFramework\Runtime\RunOptions;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -12,6 +13,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 /**
  * @covers \AKlump\Directio\Fixture\AbstractDrupalReports
  * @uses \AKlump\Directio\FixtureFramework\AbstractFixture
+ * @uses \AKlump\Directio\Helper\IsSameOrigin
  * @uses \AKlump\Directio\IO\GetShortPath
  */
 class AbstractDrupalReportsTest extends TestCase {
@@ -68,6 +70,43 @@ class AbstractDrupalReportsTest extends TestCase {
     $this->assertSame('first', file_get_contents($first));
     $this->assertSame('second', file_get_contents($second));
     $this->assertStringContainsString('in ', $output->fetch());
+  }
+
+  public function testSessionCookieIsSentToProductionSiteOnly(): void {
+    $fixture = new class($this->createMock(InputInterface::class), new BufferedOutput()) extends AbstractDrupalReports {
+
+      public array $sent = [];
+
+      protected function getCommands(): array {
+        return [];
+      }
+
+      protected function getUrls(): array {
+        return [
+          'https://www.drupal.org/project/drupal/releases/9.5.11' => '/no/such/release.mhtml',
+          'https://prod.example.com/admin/reports/status' => '/no/such/status.mhtml',
+        ];
+      }
+
+      protected function downloadAsMhtml(string $url, string $path, array $headers = [], ?string $cache_dir = NULL): void {
+        $this->sent[$url] = $headers;
+      }
+    };
+    $context = $this->createMock(RunContext::class);
+    $context->method('require')->willReturn('session');
+    $fixture->setRunContext($context);
+    $fixture->setRunOptions(new RunOptions([
+      'directio_directory' => $this->directory,
+      'cache_directory' => $this->directory,
+      'base_url__prod' => 'https://prod.example.com',
+    ]));
+
+    $fixture();
+
+    $this->assertSame([
+      'https://www.drupal.org/project/drupal/releases/9.5.11' => [],
+      'https://prod.example.com/admin/reports/status' => ['Cookie' => 'session=session'],
+    ], $fixture->sent);
   }
 
   public function testFailedCommandDoesNotOverwriteReport(): void {

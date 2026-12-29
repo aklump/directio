@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `directio import` now works out when a completed task comes back from the `redo` period in the document you import, counted from when you last completed it. It used to use a date saved at completion, so changing `redo` had no effect until the next completion. Adding or removing `redo` now also applies to tasks already completed. The state database no longer saves a redo date, only the completion.
 - `directio import` is faster on documents with many completed tasks.
+- MHTML reports are about half the size. Scripts are left out, since browsers don't run them in an archive, and so are the extra pages that a report's `<link>` tags point to, such as its canonical URL.
+- Fixtures that extend `AbstractDrupalReports` and download URLs now need the `base_url__prod` option.
 
 ### Removed
 
@@ -25,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `directio import` now also imports the helper classes, interfaces, traits and enums in the `AKlump\Directio\Fixture` namespace. A sub-namespace gets the matching subfolder, e.g. `Fixture\Helper` goes in _src/Fixture/Helper_. They used to be skipped without notice, so a fixture that needed one crashed when it ran.
+
+### Security
+
+- Drupal reports send the admin session cookie only to the `base_url__prod` site. It used to go to every URL a fixture downloaded, such as the release notes on drupal.org, and to any other site that hosted a file used by a report or that a request was redirected to. If you have run these reports, log out of that admin session.
 
 ## [0.2.0] - 2026-10-29
 

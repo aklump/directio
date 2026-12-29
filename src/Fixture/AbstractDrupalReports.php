@@ -4,6 +4,7 @@ namespace AKlump\Directio\Fixture;
 
 use AKlump\Directio\Exception\AuthenticationRequiredException;
 use AKlump\Directio\FixtureFramework\AbstractFixture;
+use AKlump\Directio\Helper\IsSameOrigin;
 use AKlump\Directio\Traits\MHTMLTrait;
 use AKlump\FixtureFramework\Exception\FixtureException;
 use Symfony\Component\Stopwatch\Stopwatch;
@@ -41,7 +42,9 @@ abstract class AbstractDrupalReports extends AbstractFixture {
       }
 
       try {
-        $this->downloadAsMhtml($url, $destination, $headers, $this->cacheDirectory() . '/www/');
+        // The session belongs to production; no other site may see it.
+        $is_production = (new IsSameOrigin())($this->options()->require('base_url__prod'), $url);
+        $this->downloadAsMhtml($url, $destination, $is_production ? $headers : [], $this->cacheDirectory() . '/www/');
       }
       catch (AuthenticationRequiredException $exception) {
         $this->context()->remove('admin_session_cookie.name');

@@ -3,6 +3,7 @@
 namespace AKlump\Directio\Traits;
 
 use AKlump\Directio\Exception\AuthenticationRequiredException;
+use AKlump\Directio\Helper\IsSameOrigin;
 use AKlump\FixtureFramework\Exception\FixtureException;
 use Symfony\Component\Stopwatch\Stopwatch;
 
@@ -14,9 +15,13 @@ trait MHTMLTrait {
   /**
    * Downloads a URL and its assets into a single MHTML archive.
    *
+   * Scripts are left out, since browsers don't run them in an archive.
+   *
    * @param string $url The URL of the page to download.
    * @param string $path The local path where the MHTML file should be saved.
-   * @param array $headers An associative array of headers, e.g., ['Cookie' => '...']
+   * @param array $headers An associative array of headers, e.g., ['Cookie' => '...'].
+   *   They are sent only to the site $url is on, never to another site that
+   *   hosts an asset or is redirected to.
    * @param string|null $cache_dir Optional. A local directory to cache discovered assets.
    *
    * @throws \AKlump\FixtureFramework\Exception\FixtureException
@@ -43,7 +48,7 @@ trait MHTMLTrait {
     $content_type = $main_response['content_type'] ?: 'text/html';
 
     if (str_contains($content_type, 'text/html')) {
-      $html = $this->makeHtmlAbsoluteForMhtml($html, $url);
+      $html = $this->makeHtmlAbsoluteForMhtml($this->removeScriptsForMhtml($html), $url);
     }
 
     $asset_urls = $this->extractAssetUrlsFromHtml($html, $url);
@@ -58,7 +63,8 @@ trait MHTMLTrait {
       }
       else {
         try {
-          $assets[$asset_url] = $this->fetchUrlForMhtml($asset_url, $headers);
+          $asset_headers = (new IsSameOrigin())($url, $asset_url) ? $headers : [];
+          $assets[$asset_url] = $this->fetchUrlForMhtml($asset_url, $asset_headers);
           if ($asset_cache_file) {
             file_put_contents($asset_cache_file, serialize($assets[$asset_url]));
           }
@@ -97,7 +103,48 @@ trait MHTMLTrait {
     }
   }
 
+  /**
+   * Fetches a URL, following up to five redirects.
+   *
+   * Redirects are followed here because PHP would send the headers on to
+   * whatever site it is redirected to.
+   *
+   * @param string $url The URL to fetch.
+   * @param array $headers Request headers, sent only to the site $url is on.
+   *
+   * @return array{body: string, content_type: string, headers: string[], status_code: ?int, final_url: string}
+   *
+   * @throws \AKlump\FixtureFramework\Exception\FixtureException
+   */
   protected function fetchUrlForMhtml(string $url, array $headers): array {
+    $request_url = $url;
+    $response_headers = [];
+    for ($redirects = 0; $redirects <= 5; $redirects++) {
+      $response = $this->requestUrlForMhtml($request_url, (new IsSameOrigin())($url, $request_url) ? $headers : []);
+      $response_headers = array_merge($response_headers, $response['headers']);
+      $is_redirect = in_array($response['status_code'], [301, 302, 303, 307, 308], TRUE)
+        && preg_grep('/^Location:/i', $response['headers']);
+      if (!$is_redirect) {
+        return ['headers' => $response_headers] + $response;
+      }
+      $request_url = $response['final_url'];
+    }
+
+    throw new FixtureException(sprintf('Too many redirects while requesting %s', $url));
+  }
+
+  /**
+   * Makes a single request, without following a redirect.
+   *
+   * @param string $url The URL to request.
+   * @param array $headers The request headers to send.
+   *
+   * @return array{body: string, content_type: string, headers: string[], status_code: ?int, final_url: string}
+   *   `final_url` is the redirect target, if there is one.
+   *
+   * @throws \AKlump\FixtureFramework\Exception\FixtureException
+   */
+  private function requestUrlForMhtml(string $url, array $headers): array {
     $allow_insecure_ssl = FALSE;
     if (method_exists($this, 'options')) {
       $allow_insecure_ssl = $this->options()->get('allow_insecure_ssl', FALSE);
@@ -112,8 +159,7 @@ trait MHTMLTrait {
       'http' => [
         'method' => 'GET',
         'header' => $header_string,
-        'follow_location' => 1,
-        'max_redirects' => 5,
+        'follow_location' => 0,
         'ignore_errors' => TRUE,
       ],
       'ssl' => [
@@ -246,6 +292,32 @@ trait MHTMLTrait {
     return FALSE;
   }
 
+  /**
+   * Removes every script element.
+   *
+   * @param string $html
+   *
+   * @return string The HTML without scripts.
+   */
+  private function removeScriptsForMhtml(string $html): string {
+    if ('' === $html) {
+      return $html;
+    }
+    $dom = new \DOMDocument();
+    $previous = libxml_use_internal_errors(TRUE);
+    // Use a hack to preserve UTF-8
+    @$dom->loadHTML('<?xml encoding="utf-8" ?>' . $html);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+
+    // The node list is live, so copy it before removing from it.
+    foreach (iterator_to_array($dom->getElementsByTagName('script')) as $element) {
+      $element->parentNode->removeChild($element);
+    }
+
+    return str_replace('<?xml encoding="utf-8" ?>', '', $dom->saveHTML());
+  }
+
   private function makeHtmlAbsoluteForMhtml(string $html, string $base_url): string {
     if (empty($html)) {
       return $html;
@@ -326,6 +398,14 @@ trait MHTMLTrait {
     return str_replace('<?xml encoding="utf-8" ?>', '', $html);
   }
 
+  /**
+   * Finds the files a page needs to look right: styles, icons and media.
+   *
+   * @param string $html
+   * @param string $base_url The URL that relative URLs are relative to.
+   *
+   * @return string[] Absolute URLs, without duplicates.
+   */
   private function extractAssetUrlsFromHtml(string $html, string $base_url): array {
     $urls = [];
 
@@ -337,7 +417,6 @@ trait MHTMLTrait {
 
     $attributes = [
       'img' => 'src',
-      'script' => 'src',
       'link' => 'href',
       'source' => 'src',
       'video' => 'poster',
@@ -346,6 +425,12 @@ trait MHTMLTrait {
     foreach ($attributes as $tag => $attribute) {
       foreach ($dom->getElementsByTagName($tag) as $element) {
         if (!$element->hasAttribute($attribute)) {
+          continue;
+        }
+
+        // Other links (canonical, shortlink, …) point to whole pages.
+        $rel = preg_split('/\s+/', strtolower($element->getAttribute('rel')));
+        if ('link' === $tag && !array_intersect(['stylesheet', 'icon'], $rel)) {
           continue;
         }
 
