@@ -8,5 +8,5 @@ push_master: true
 push_tags: true
 remote: origin
 version_file: .web_package/config.yml
-version: 0.3.0
+version: 0.3.0+3
 build_number: true

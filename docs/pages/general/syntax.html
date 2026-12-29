@@ -4,9 +4,9 @@
   <!-- Required meta tags -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=0.2.0">
-      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=0.2.0">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=0.2.0">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=0.2.1">
+      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=0.2.1">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=0.2.1">
         <title>Directio Syntax | Directio</title>
   </head>
 <body class="my-5">
@@ -77,7 +77,7 @@
 <tr><td>Incompleted</td><td></td><td>Tasks are assumed incomplete.</td><td></td></tr>
 </tbody>
 </table>
-<p>A completed task with no <code>redo</code> is hidden for good. A completed task with a <code>redo</code> period is hidden until that period has passed since completion.</p>
+<p>A completed task with no <code>redo</code> is hidden for good. A completed task with a <code>redo</code> period is hidden until that period has passed since completion. The period is read from the document each time you import it, so changing <code>redo</code> also affects tasks you have already completed.</p>
 <h2>Converting Older Documents</h2>
 <p>Documents written in the retired <code>&lt;directio id="foo"&gt;…&lt;/directio&gt;</code> element markup can be rewritten onto this syntax in place:</p>
 <pre><code class="bash">./directio convert /foo/bar/document.md
@@ -92,7 +92,7 @@
   <footer class="footer d-flex justify-content-center">
     <div class="flex-column justify-content-center">
               Version:
-        <strong>0.2.0</strong>
+        <strong>0.2.1</strong>
         &bull;
                     Last Update: <strong>12/29/2026</strong>
           </div>
@@ -283,9 +283,9 @@
   </div>
 </div>
 
-  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=0.2.0"></script>
-  <script src="../../dist/lunr.js?ver=0.2.0"></script>
-  <script src="../../dist/knowledge.min.js?ver=0.2.0"></script>
+  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=0.2.1"></script>
+  <script src="../../dist/lunr.js?ver=0.2.1"></script>
+  <script src="../../dist/knowledge.min.js?ver=0.2.1"></script>
 
 </body>
 </html>
