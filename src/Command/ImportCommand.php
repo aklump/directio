@@ -438,7 +438,7 @@ class ImportCommand extends Command {
       }
       $this->showDiff(file_get_contents($target_path), file_get_contents($path));
       if (!$this->io()
-        ->confirm(sprintf('Options file "%s" already exists. Overwrite? ', basename($target_path)), FALSE)) {
+        ->confirm(sprintf('Options file "%s" already exists. Overwrite? ', basename($target_path)), TRUE)) {
         return self::IMPORT_STATUS_FAILURE;
       }
     }
@@ -461,11 +461,12 @@ class ImportCommand extends Command {
     foreach (explode("\n", $diff) as $line) {
       $text = OutputFormatter::escape($line);
       $color = [
-        '-' => 'red',
-        '+' => 'green',
-        '@' => 'cyan',
-      ][$line[0] ?? ''] ?? NULL;
-      $this->io()->writeln($color ? sprintf('<fg=%s>%s</>', $color, $text) : $text);
+                 '-' => 'red',
+                 '+' => 'green',
+                 '@' => 'cyan',
+               ][$line[0] ?? ''] ?? NULL;
+      $this->io()
+        ->writeln($color ? sprintf('<fg=%s>%s</>', $color, $text) : $text);
     }
   }
 
