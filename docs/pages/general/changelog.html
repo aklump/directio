@@ -4,9 +4,9 @@
   <!-- Required meta tags -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=0.2.0">
-      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=0.2.0">
-      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=0.2.0">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap/dist/css/bootstrap.css?ver=0.2.1">
+      <link rel="stylesheet" href="../../dist/dist/bootstrap_theme.css?ver=0.2.1">
+      <link rel="stylesheet" href="../../dist/node_modules/bootstrap-icons/font/bootstrap-icons.min.css?ver=0.2.1">
         <title>Changelog | Directio</title>
   </head>
 <body class="my-5">
@@ -45,10 +45,26 @@
       <p>All notable changes to this project will be documented in this file.</p>
 <p>The format is based on <a href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
-<h2>[Unreleased]</h2>
+<h2>[0.3.0] - 2026-12-29</h2>
+<h3>Changed</h3>
+<ul>
+<li><code>directio import</code> now works out when a completed task comes back from the <code>redo</code> period in the document you import, counted from when you last completed it. It used to use a date saved at completion, so changing <code>redo</code> had no effect until the next completion. Adding or removing <code>redo</code> now also applies to tasks already completed. The state database no longer saves a redo date, only the completion.</li>
+<li><code>directio import</code> is faster on documents with many completed tasks.</li>
+<li>MHTML reports are about half the size. Scripts are left out, since browsers don't run them in an archive, and so are the extra pages that a report's <code>&lt;link&gt;</code> tags point to, such as its canonical URL.</li>
+<li>Fixtures that extend <code>AbstractDrupalReports</code> and download URLs now need the <code>base_url__prod</code> option.</li>
+</ul>
+<h3>Removed</h3>
+<ul>
+<li>The <code>redo</code> column of the state database. It is dropped from an existing <em>.directio/state.sqlite</em> the first time directio opens it; completions are kept. Older versions of directio can't use the database after that, so update every copy that shares it.</li>
+<li><code>TaskState::setRedo()</code>, <code>TaskState::getRedo()</code> and <code>TaskStateInterface::getRedo()</code>.</li>
+</ul>
 <h3>Fixed</h3>
 <ul>
 <li><code>directio import</code> now also imports the helper classes, interfaces, traits and enums in the <code>AKlump\Directio\Fixture</code> namespace. A sub-namespace gets the matching subfolder, e.g. <code>Fixture\Helper</code> goes in <em>src/Fixture/Helper</em>. They used to be skipped without notice, so a fixture that needed one crashed when it ran.</li>
+</ul>
+<h3>Security</h3>
+<ul>
+<li>Drupal reports send the admin session cookie only to the <code>base_url__prod</code> site. It used to go to every URL a fixture downloaded, such as the release notes on drupal.org, and to any other site that hosted a file used by a report or that a request was redirected to. If you have run these reports, log out of that admin session.</li>
 </ul>
 <h2>[0.2.0] - 2026-10-29</h2>
 <h3>Added</h3>
@@ -107,7 +123,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   <footer class="footer d-flex justify-content-center">
     <div class="flex-column justify-content-center">
               Version:
-        <strong>0.2.0</strong>
+        <strong>0.2.1</strong>
         &bull;
                     Last Update: <strong>12/29/2026</strong>
           </div>
@@ -298,9 +314,9 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
   </div>
 </div>
 
-  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=0.2.0"></script>
-  <script src="../../dist/lunr.js?ver=0.2.0"></script>
-  <script src="../../dist/knowledge.min.js?ver=0.2.0"></script>
+  <script src="../../dist/node_modules/bootstrap/dist/js/bootstrap.min.js?ver=0.2.1"></script>
+  <script src="../../dist/lunr.js?ver=0.2.1"></script>
+  <script src="../../dist/knowledge.min.js?ver=0.2.1"></script>
 
 </body>
 </html>
