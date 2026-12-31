@@ -47,16 +47,35 @@ abstract class AbstractDrupalReports extends AbstractFixture {
         $this->downloadAsMhtml($url, $destination, $is_production ? $headers : [], $this->cacheDirectory() . '/www/');
       }
       catch (AuthenticationRequiredException $exception) {
-        $this->context()->remove('admin_session_cookie.name');
-        $this->context()->remove('admin_session_cookie.value');
-
-        throw new FixtureException(
-          'The saved admin session appears to be invalid and has been cleared. Try `directio do admin_session_cookie`',
-          0,
-          $exception
-        );
+        throw $this->createLoginFailure($exception);
       }
     }
+  }
+
+  /**
+   * Explains a login failure, and offers to clear the saved session.
+   *
+   * The session is kept unless the person agrees, because it may be good and
+   * the page at fault.
+   *
+   * @param \AKlump\Directio\Exception\AuthenticationRequiredException $exception
+   *   What went wrong, and on which page.
+   *
+   * @return \AKlump\FixtureFramework\Exception\FixtureException
+   *   The exception to throw.
+   */
+  private function createLoginFailure(AuthenticationRequiredException $exception): FixtureException {
+    $problem = sprintf('Could not download %s with the saved admin session. %s', $exception->getUrl(), $exception->getReason());
+    if ($this->io()->confirm($problem . ' Clear the saved session?', FALSE)) {
+      $this->context()->remove('admin_session_cookie.name');
+      $this->context()->remove('admin_session_cookie.value');
+      $next_step = 'The session was cleared. To enter a new one, run `directio do admin_session_cookie`';
+    }
+    else {
+      $next_step = 'The session was kept. To replace it, run `directio do admin_session_cookie --flush`';
+    }
+
+    return new FixtureException($problem . ' ' . $next_step, 0, $exception);
   }
 
   protected function writeCommandReport(string $command, string $path): void {

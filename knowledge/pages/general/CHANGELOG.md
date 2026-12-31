@@ -10,6 +10,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- When a Drupal report can't be downloaded because the site asks for a login, the saved admin session is no longer cleared without asking. You are asked first, and the default is to keep it.
+
+### Fixed
+
+- That error now names the page that failed and the reason. It used to say only that the session appeared to be invalid, which made it look like the step before had failed.
+
 ## [0.3.0] - 2026-12-29
 
 ### Changed
